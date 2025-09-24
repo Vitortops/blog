@@ -1,174 +1,202 @@
 <?php
 
-function insere(string $entidade, array $dados) : bool {
-    $retorno = false;
+        function insere(string $entidade, array $dados): bool
+        {
+            $retorno = false;
 
-    foreach ($dados as $campo => $dado) {
-        $coringa[$campo] = '?';
-        $tipo[] = gettype($dado)[0];
-        $$campo = $dado;
-    }
+            foreach ($dados as $campo => $dado) {
+                $coringa[$campo] = '?';
+                $tipo[] = gettype($dado)[0];
+                $$campo = $dado;
+            }
 
-    $instrucao = insert($entidade, $coringa);
-    echo $instrucao;
-    $conexao = conecta();
+            $instrucao = insert($entidade, $coringa);
 
-    $stmt = mysqli_prepare($conexao, $instrucao);
+            echo $instrucao;
 
-    eval('mysqli_stmt_bind_param($stmt, "' . implode('', $tipo) . '", $' . implode(', $', array_keys($dados)) . ');');
+            $conexao = conecta();
 
-    mysqli_stmt_execute($stmt);
+            $stmt = mysqli_prepare($conexao, $instrucao);
 
-    $retorno = (boolean) mysqli_stmt_affected_rows($stmt);
+            eval('mysqli_stmt_bind_param($stmt, \'' . implode('', $tipo) . '\', $' . implode(', $', array_keys($dados)) . ');');
 
-    $_SESSION['erros'][] = mysqli_stmt_error_list($stmt);
+            mysqli_stmt_execute($stmt);
 
-    mysqli_stmt_close($stmt);
+            $retorno = (bool) mysqli_stmt_affected_rows($stmt);
 
-    desconecta($conexao);
+            $_SESSION['errors'] = mysqli_stmt_error_list($stmt);
 
-    return $retorno;
-}
+            mysqli_stmt_close($stmt);
 
-function atualiza(string $entidade, array $dados, array $criterio = []) : bool {
-    $retorno = false;
+            desconecta($conexao);
 
-    foreach ($dados as $campo => $dado) {
-        $coringa_dados[$campo] = '?';
-        $tipo[] = gettype($dado)[0];
-        $$campo = $dado;
-    }
-
-    foreach ($criterio as $expressao) {
-        $dado = $expressao[count($expressao) - 1];
-        $tipo[] = gettype($dado)[0];
-        $expressao[count($expressao) - 1] = '?';
-        $coringa_criterio[] = implode(' ', $expressao);
-
-        $nome_campo = (count($expressao) < 3) 
-            ? $expressao[0] 
-            : $expressao[0] . $expressao[1];
-
-        if (isset($$nome_campo)) {$$nome_campo . '_' . rand();
+            return $retorno;
         }
 
-        $campos_criterio[] = $nome_campo;
-        $$nome_campo = $dado;
-    }
+        function atualiza(string $entidade, array $dados, array $criterio = []): bool
+        {
+            $retorno = false;
 
-    $instrucao = update($entidade, $coringa_dados, $coringa_criterio);
+            foreach ($dados as $campo => $dado) {
+                $coringa_dados[$campo] = '?';
+                $tipo[] = gettype($dado)[0];
+                $$campo = $dado;
+            }
 
-    $conexao = conecta();
+            foreach ($criterio as $expressao) {
+                $dado = $expressao[count($expressao) - 1];
+                $tipo[] = gettype($dado)[0];
+                $expressao[count($expressao) - 1] = '?';
+                $coringa_criterio[] = $expressao;
 
-    $stmt = mysqli_prepare($conexao, $instrucao);
+                $nome_campo = (count($expressao) < 4) ? $expressao[0] : $expressao[1];
 
-    if (isset($tipo)) {
-        $comando = 'mysqli_stmt_bind_param($stmt, ';
-$comando .= '"' . implode('', $tipo) . '",';
-$comando .= ' $' . implode(', $', array_keys($dados));
-$comando .= ', $' . implode(', $', $campos_criterio);
-$comando .= ');';
+                if (isset($nome_campo)) {
+                    $nome_campo = $nome_campo . '_' . rand();
+                }
 
-        eval($comando);
-    }
+                $campos_criterio[] = $nome_campo;
 
-    mysqli_stmt_execute($stmt);
+                $$nome_campo = $dado;
+            }
 
-    $retorno = (boolean) mysqli_stmt_affected_rows($stmt);
-    $_SESSION['erros'][] = mysqli_stmt_error_list($stmt);
+            $instrucao = update($entidade, $coringa_dados, $coringa_criterio);
 
-    mysqli_stmt_close($stmt);
-    desconecta($conexao);
+            $conexao = conecta();
 
-    return $retorno;
-}
+            $stmt = mysqli_prepare($conexao, $instrucao);
 
-function deleta(string $entidade, array $criterio = []) : bool {
-    $retorno = false;
-    $coringa_criterio = [];
+            if (isset($tipo)) {
+                $comando = 'mysqli_stmt_bind_param($stmt, "';
+                $comando .= implode('', $tipo) . '", ';
+                $comando .= '$' . implode(', $', array_keys($dados));
+                $comando .= ', $' . implode(', $', $campos_criterio);
+                $comando .= ');';
 
-    foreach ($criterio as $expressao) {
-        $dado = $expressao[count($expressao) - 1];
-        $tipo[] = gettype($dado)[0];
-        $expressao[count($expressao) - 1] = '?';
-        $coringa_criterio[] = implode(' ', $expressao);
+                eval($comando);
+            }
 
-        $nome_campo = (count($expressao) < 4) ? $expressao[0] : $expressao[1];
-        $campos_criterio[] = $nome_campo;
-        $$nome_campo = $dado;
-    }
+            mysqli_stmt_execute($stmt);
 
-    $instrucao = delete($entidade, $coringa_criterio);
+            $retorno = (bool) mysqli_stmt_affected_rows($stmt);
 
-    $conexao = conecta();
+            $_SESSION['errors'] = mysqli_stmt_error_list($stmt);
 
-    $stmt = mysqli_prepare($conexao, $instrucao);
+            mysqli_stmt_close($stmt);
 
-    if (isset($tipo)) {
-        $comando = 'mysqli_stmt_bind_param($stmt,"';
-        $comando .= implode('', $tipo) . '", $';
-        $comando .= implode(', $', $campos_criterio) . ');';
+            desconecta($conexao);
 
-        eval($comando);
-    }
-
-    mysqli_stmt_execute($stmt);
-
-    $retorno = (boolean) mysqli_stmt_affected_rows($stmt);
-    $_SESSION['erros'][] = mysqli_stmt_error_list($stmt);
-
-    mysqli_stmt_close($stmt);
-    desconecta($conexao);
-
-    return $retorno;
-}
-
-function buscar(string $entidade, array $campos = ['*'], array $criterio = [], string $ordem = null) : array {
-    $retorno = false;
-    $coringa_criterio = [];
-
-    foreach ($criterio as $expressao) {
-        $dado = $expressao[count($expressao) -1];
-        $tipo[] = gettype($dado)[0];
-        $expressao[count($expressao) -1] = '?';
-        $coringa_criterio[] = implode(' ', $expressao);
-
-        $nome_campo = (count($expressao) < 4) ? $expressao[0] : $expressao[1];
-
-        if (isset($$nome_campo)) {
-            $$nome_campo = $nome_campo . '_' . rand();
+            return $retorno;
         }
 
-        $campos_criterio[] = $nome_campo;
-        $$nome_campo = $dado;
-    }
 
-    $instrucao = select($entidade, $campos, $coringa_criterio, $ordem);
+        function deleta(string $entidade, array $criterio = []): bool
+        {
+            $retorno = false;
 
-    $conexao = conecta();
+            $coringa_criterio = [];
 
-    $stmt = mysqli_prepare($conexao, $instrucao);
+            foreach ($criterio as $expressao) 
+            {
+                $dado = $expressao[count($expressao) - 1];
 
-    if (isset($tipo)) {
-        $comando = 'mysqli_stmt_bind_param($stmt,"';
-        $comando .= implode('', $tipo) . '", $';
-        $comando .= implode(', $', $campos_criterio) . ');';
+                $tipo[] = gettype($dado)[0];
+                $expressao[count($expressao) - 1] = '?';
+                $coringa_criterio[] = $expressao;
 
-        eval($comando);
-    }
+                $nome_campo = (count($expressao) < 4) ? $expressao[0] : $expressao[1];
 
-    mysqli_stmt_execute($stmt);
+                $campos_criterio[] = $nome_campo;
 
-    if ($resultado = mysqli_stmt_get_result($stmt)) {
-        $retorno = mysqli_fetch_all($resultado, MYSQLI_ASSOC);
-    }
+                $$nome_campo = $dado;
+            }
 
-    $_SESSION['erros'][] = mysqli_stmt_error_list($stmt);
+            $instrucao = delete($entidade, $coringa_criterio);
 
-    mysqli_stmt_close($stmt);
-    desconecta($conexao);
+            $conexao = conecta();
 
-    return $retorno;
-}
+            $stmt = mysqli_prepare($conexao, $instrucao);
+
+            if (isset($tipo)) 
+            {
+                $comando = 'mysqli_stmt_bind_param($stmt, "';
+                $comando .= implode('', $tipo) . '", ';
+                $comando .= '$' . implode(', $', $campos_criterio);
+                $comando .= ');';
+
+                eval($comando);
+            }
+
+            mysqli_stmt_execute($stmt);
+
+            $retorno = (bool) mysqli_stmt_affected_rows($stmt);
+
+            $_SESSION['errors'] = mysqli_stmt_error_list($stmt);
+
+            mysqli_stmt_close($stmt);
+
+            desconecta($conexao);
+
+            return $retorno;
+        }
+
+        function buscar(string $entidade, array $campos = ['*'], array $criterio = [], string $ordem = null): array
+        {
+            $retorno = false;
+            $coringa_criterio = [];
+
+            foreach ($criterio as $expressao) 
+            {
+                $dado = $expressao[count($expressao) - 1];
+
+                $tipo[] = gettype($dado)[0];
+                $expressao[count($expressao) - 1] = '?';
+                $coringa_criterio[] = $expressao;
+
+                $nome_campo = (count($expressao) < 4) ? $expressao[0] : $expressao[1];
+
+                if (isset($$nome_campo)) {
+                    $nome_campo = $nome_campo . '_' . rand();
+                }
+
+                $campos_criterio[] = $nome_campo;
+
+                $$nome_campo = $dado;
+            }
+
+            $instrucao = select($entidade, $campos, $coringa_criterio, $ordem);
+
+            $conexao = conecta();
+
+            $stmt = mysqli_prepare($conexao, $instrucao);
+
+            if (isset($tipo)) 
+            {
+                $comando = 'mysqli_stmt_bind_param($stmt, "';
+                $comando .= implode('', $tipo) . '", ';
+                $comando .= '$' . implode(', $', $campos_criterio);
+                $comando .= ');';
+
+                eval($comando);
+            }
+
+            mysqli_stmt_execute($stmt);
+
+            if ($result = mysqli_stmt_get_result($stmt)) 
+            {
+                $retorno = mysqli_fetch_all($result, MYSQLI_ASSOC);
+                mysqli_free_result($result);
+            }
+
+            $_SESSION['errors'] = mysqli_stmt_error_list($stmt);
+
+            mysqli_stmt_close($stmt);
+
+            desconecta($conexao);
+
+            $retorno = $retorno;
+
+            return $retorno;
+        }
 
 ?>

@@ -1,39 +1,37 @@
 <?php
+    require_once '../core/sql.php';
 
-require_once '../core/sql.php';
+    $id = 1;
+    $nome = 'larissa';
+    $email = 'larissa@gmail.com';
+    $senha = '123456';
+    $dados = ['nome' => $nome,
+              'email' => $email,
+              'senha' => $senha];
 
-$id = 1;
-$nome = 'Vitor Luis Bernardes Pesquero';
-$email = 'vitorluizpesquero@gmail.com';
-$senha = '41231';
+    $entidade = 'usuario';
+    $criterio = [['id', '=', $id]];
+    $campos = ['id', 'nome', 'email'];
+    print_r($dados);
+    echo '<br>';
+    print_r($campos);
+    echo '<br>';
+    print_r($criterio);
+    echo '<br>';
 
-$dados = [
-    'nome'  => "'$nome'",
-    'email' => "'$email'",
-    'senha' => "'$senha'"
-];
+    // Teste geração INSERT
+    $instrucao = insert($entidade, $dados);
+    echo $instrucao.'<BR>';
 
-$entidade = 'usuario';
-$criterio = ["id = $id"];
-$campos = ['id', 'nome', 'email'];
+    // Teste geração UPDATE
+    $instrucao = update($entidade, $dados, $criterio);
+    echo $instrucao.'<BR>';
 
-print_r($dados);
-echo '<br>';
+    // Teste geração SELECT
+    $instrucao = select($entidade, $campos, $criterio);
+    echo $instrucao.'<BR>';
 
-print_r($campos);
-echo '<br>';
-
-print_r($criterio);
-echo '<br>';
-
-$instrucao = insert($entidade, $dados);
-echo $instrucao . '<br>';
-
-$instrucao = update($entidade, $dados, $criterio);
-echo $instrucao . '<br>';
-
-$instrucao = select($entidade, $campos, $criterio);
-echo $instrucao . '<br>';
-
-$instrucao = delete($entidade, $criterio);
-echo $instrucao . '<br>';
+    // Teste geração DELETE
+    $instrucao = delete($entidade, $criterio);
+    echo $instrucao.'<BR>';
+?>
