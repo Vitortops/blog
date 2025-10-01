@@ -21,7 +21,7 @@
 
                         if (isset($_SESSION['login']))
                         {
-                            $id =  (int) $_SESSION['login'] ['usurio'] ['id'];
+                            $id =  (int) $_SESSION['login'] ['usuario'] ['id'];
 
                             $criterio = [
                                 ['id', '=', $id]
